@@ -629,6 +629,28 @@ public class Utils
         }
     }
 
+    /// <summary>URL without its path/query: subscription links carry a token, logs must not.</summary>
+    public static string RedactUrl(string? url)
+    {
+        if (url.IsNullOrEmpty())
+        {
+            return string.Empty;
+        }
+        var uri = TryUri(url);
+        return uri == null ? "***" : $"{uri.Scheme}://{uri.Host}/…";
+    }
+
+    /// <summary>Replaces every http(s) URL inside free text with its scheme and host.</summary>
+    public static string RedactText(string? text)
+    {
+        if (text.IsNullOrEmpty())
+        {
+            return string.Empty;
+        }
+        return Regex.Replace(text, @"(https?://)([^/\s:]+)[^\s]*",
+            m => $"{m.Groups[1].Value}{m.Groups[2].Value}/…", RegexOptions.IgnoreCase);
+    }
+
     public static bool TryParseRange(string? input, int min, int max, out int from, out int to)
     {
         from = to = 0;

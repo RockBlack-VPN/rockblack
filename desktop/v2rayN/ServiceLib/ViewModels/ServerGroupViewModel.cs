@@ -95,7 +95,8 @@ public partial class ServerGroupViewModel : ReactiveObject
         CanRefresh = sub?.Url.IsNotEmpty() == true;
 
         var updated = info?.UpdateTime > 0 ? info.UpdateTime : sub?.UpdateTime ?? 0;
-        UpdatedText = updated > 0 ? FormatDateTime(DateTimeOffset.FromUnixTimeSeconds(updated).LocalDateTime) : string.Empty;
+        var updatedAt = FromUnixSeconds(updated);
+        UpdatedText = updatedAt != null ? FormatDateTime(updatedAt.Value) : string.Empty;
         AutoUpdateText = FormatAutoUpdate(sub?.AutoUpdateInterval ?? 0);
         SubtitleText = string.Join(" · ", new[] { UpdatedText, AutoUpdateText }.Where(s => s.IsNotEmpty()));
         HasSubtitle = SubtitleText.IsNotEmpty();
@@ -106,7 +107,7 @@ public partial class ServerGroupViewModel : ReactiveObject
         TrafficText = hasUserInfo ? FormatTraffic(info!.Used, info.Total) : string.Empty;
         TrafficPercent = HasTrafficLimit ? Math.Clamp(info!.Used * 100.0 / info.Total, 0, 100) : 0;
 
-        var expire = hasUserInfo && info!.Expire > 0 ? DateTimeOffset.FromUnixTimeSeconds(info.Expire).LocalDateTime : (DateTime?)null;
+        var expire = hasUserInfo && info!.Expire > 0 ? FromUnixSeconds(info.Expire) : null;
         HasExpiry = expire != null;
         ExpiryText = expire != null ? string.Format(ResUI.RbExpires, FormatDate(expire.Value)) : string.Empty;
         (ShowExpiryBanner, ExpiryBannerText, DaysLeft) = GetExpiryBanner(expire, now);
@@ -123,6 +124,30 @@ public partial class ServerGroupViewModel : ReactiveObject
     }
 
     #region Formatting (static, unit-tested)
+
+    /// <summary>Largest value <see cref="DateTimeOffset.FromUnixTimeSeconds"/> accepts (9999-12-31).</summary>
+    public const long MaxUnixSeconds = 253402300799;
+
+    /// <summary>
+    /// Provider-controlled unix timestamp → local time. A malformed value (milliseconds instead of
+    /// seconds, a negative or a far-future "never" marker) must not throw: the whole subscription
+    /// card list used to disappear because one value aborted the refresh.
+    /// </summary>
+    public static DateTime? FromUnixSeconds(long value)
+    {
+        if (value <= 0 || value > MaxUnixSeconds)
+        {
+            return null;
+        }
+        try
+        {
+            return DateTimeOffset.FromUnixTimeSeconds(value).LocalDateTime;
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return null;
+        }
+    }
 
     public static string GetGroupName(SubItem? sub, SubInfoItem? info)
     {

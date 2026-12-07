@@ -185,4 +185,40 @@ public class HomeViewModelFormattingTests
         await HomeViewModel.FormatSpeed(1229).Should().BeEqualTo("1.2 MB/s");
         await HomeViewModel.FormatSpeed(140).Should().BeEqualTo("140 KB/s");
     }
+
+    [Test]
+    [Arguments(0L)]
+    [Arguments(-1L)]
+    [Arguments(1735689600000L)] // milliseconds instead of seconds
+    [Arguments(253402300800L)] // one second past year 9999
+    [Arguments(long.MaxValue)]
+    public async Task FromUnixSeconds_ShouldRejectMalformedProviderValues(long value)
+    {
+        // The subscription header is provider-controlled; an out-of-range value used to throw and
+        // abort the whole card list refresh.
+        await ServerGroupViewModel.FromUnixSeconds(value).Should().BeNull();
+    }
+
+    [Test]
+    public async Task FromUnixSeconds_ShouldConvertValidValue()
+    {
+        var value = new DateTimeOffset(2026, 11, 4, 12, 0, 0, TimeSpan.Zero).ToUnixTimeSeconds();
+
+        var converted = ServerGroupViewModel.FromUnixSeconds(value);
+
+        await (converted != null).Should().BeTrue();
+        await converted!.Value.ToUniversalTime().Should().BeEqualTo(new DateTime(2026, 11, 4, 12, 0, 0, DateTimeKind.Utc));
+    }
+
+    [Test]
+    public async Task RedactText_ShouldHideUrlPathsAndTokens()
+    {
+        const string text = "GET https://sub.example.com/api/v1/client/subscribe?token=SECRET failed";
+
+        var redacted = Utils.RedactText(text);
+
+        await redacted.Should().BeEqualTo("GET https://sub.example.com/… failed");
+        await Utils.RedactUrl("https://sub.example.com/api?token=SECRET").Should().BeEqualTo("https://sub.example.com/…");
+        await Utils.RedactUrl("not a url").Should().BeEqualTo("***");
+    }
 }
