@@ -20,7 +20,9 @@ public class PacManager
 
         Stop();
         var cts = new CancellationTokenSource();
-        var listener = TcpListener.Create(pacPort);
+        // Loopback only: the PAC reveals the local proxy port and the bypass list, there is no reason
+        // to serve it to every peer on the LAN.
+        var listener = new TcpListener(IPAddress.Loopback, pacPort);
         listener.Start();
 
         _cts = cts;
@@ -69,7 +71,13 @@ public class PacManager
                 {
                     using var client = await listener.AcceptTcpClientAsync(token).ConfigureAwait(false);
                     await using var stream = client.GetStream();
-                    _ = await stream.ReadAsync(buffer, token).ConfigureAwait(false);
+                    var read = await stream.ReadAsync(buffer, token).ConfigureAwait(false);
+                    // Answer only the PAC request line, not arbitrary requests.
+                    var request = Encoding.ASCII.GetString(buffer, 0, Math.Max(0, read));
+                    if (!request.StartsWith("GET /pac", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
                     await stream.WriteAsync(_writeContent, token).ConfigureAwait(false);
                     await stream.FlushAsync(token).ConfigureAwait(false);
                 }

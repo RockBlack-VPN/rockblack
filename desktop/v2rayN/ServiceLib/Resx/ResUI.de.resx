@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!--
     Microsoft ResX Schema
@@ -1916,6 +1916,18 @@ Wenn angegeben, wird das Zertifikat gepinnt und „Unsichere Verbindungen erlaub
   </data>
   <data name="RbConnected" xml:space="preserve">
     <value>Verbunden</value>
+  </data>
+  <data name="RbCoreStartFailed" xml:space="preserve">
+    <value>Der VPN-Kern konnte nicht gestartet werden. Prüfen Sie den gewählten Server und versuchen Sie es erneut.</value>
+  </data>
+  <data name="RbCoreStoppedUnexpectedly" xml:space="preserve">
+    <value>Der VPN-Kern wurde unerwartet beendet. Die Verbindung wurde unterbrochen – bitte erneut verbinden.</value>
+  </data>
+  <data name="RbSystemProxyFailed" xml:space="preserve">
+    <value>Der Systemproxy konnte nicht geändert werden. Apps nutzen das VPN möglicherweise nicht, bis das behoben ist.</value>
+  </data>
+  <data name="RbTunNeedsAdmin" xml:space="preserve">
+    <value>Der TUN-Modus benötigt Administratorrechte. Starten Sie die App als Administrator.</value>
   </data>
   <data name="RbNotConnected" xml:space="preserve">
     <value>Nicht verbunden</value>

@@ -73,6 +73,12 @@ public sealed class SQLiteHelper
         return await _dbAsync.QueryAsync<T>(sql);
     }
 
+    /// <summary>Parameterised query (<c>?</c> placeholders): never build SQL from user/provider input.</summary>
+    public async Task<List<T>> QueryAsync<T>(string sql, params object[] args) where T : new()
+    {
+        return await _dbAsync.QueryAsync<T>(sql, args);
+    }
+
     public AsyncTableQuery<T> TableAsync<T>() where T : new()
     {
         return _dbAsync.Table<T>();

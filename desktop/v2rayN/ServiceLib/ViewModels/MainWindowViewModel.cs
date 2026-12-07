@@ -107,6 +107,7 @@ public partial class MainWindowViewModel : MyReactiveObject
             UpdateSubscriptionFunc = UpdateSubscriptionProcess,
         };
         MainGirdOrientation = _config.UiItem.MainGirdOrientation;
+        CoreManager.Instance.CoreExitedUnexpectedly += OnCoreExitedUnexpectedly;
 
         #region WhenAnyValue && ReactiveCommand
 
@@ -395,22 +396,17 @@ public partial class MainWindowViewModel : MyReactiveObject
         NoticeManager.Instance.SendMessageEx(msg);
         if (success)
         {
-            var indexIdOld = _config.IndexId;
             await RefreshServersDispatcherAsync();
 
-            // If indexId changed or subIndexId is empty, directly reload.
-            if (indexIdOld != _config.IndexId || _config.SubIndexId.IsNullOrEmpty())
+            // A subscription update must not interrupt a working tunnel: only reload when the server
+            // the core runs with is really gone or its connection parameters changed.
+            var active = await AppManager.Instance.GetProfileItem(_config.IndexId);
+            var unchanged = _runningProfileFingerprint != null
+                            && active != null
+                            && ProfileItemFingerprint.Of(active) == _runningProfileFingerprint;
+            if (!unchanged)
             {
                 await Reload();
-            }
-            else
-            {
-                // The activity config belongs to the current group.
-                var profile = await AppManager.Instance.GetProfileItem(_config.IndexId);
-                if (profile != null && profile.Subid == _config.SubIndexId)
-                {
-                    await Reload();
-                }
             }
 
             if (_config.UiItem.EnableAutoAdjustMainLvColWidth)
@@ -697,6 +693,9 @@ public partial class MainWindowViewModel : MyReactiveObject
     private bool _hasNextReloadJob = false;
     private readonly SemaphoreSlim _reloadSemaphore = new(1, 1);
 
+    /// <summary>Fingerprint of the server config the running core was started with (null when stopped).</summary>
+    private string? _runningProfileFingerprint;
+
     public async Task Reload()
     {
         //If there are unfinished reload job, marked with next job.
@@ -723,8 +722,10 @@ public partial class MainWindowViewModel : MyReactiveObject
                 await Task.Run(async () =>
                 {
                     await CoreManager.Instance.CoreStop();
-                    await SysProxyHandler.UpdateSysProxy(_config, false);
+                    // Force-clear (not the configured mode): a set system proxy must never outlive the core.
+                    await SysProxyHandler.UpdateSysProxy(_config, true);
                 });
+                _runningProfileFingerprint = null;
                 ReloadResult(false);
                 return;
             }
@@ -739,21 +740,39 @@ public partial class MainWindowViewModel : MyReactiveObject
             var profileItem = await ConfigHandler.GetDefaultServer(_config);
             if (profileItem == null)
             {
-                NoticeManager.Instance.Enqueue(ResUI.CheckServerSettings);
+                await FailConnectAsync(ResUI.CheckServerSettings);
                 return;
             }
             var allResult = await CoreConfigContextBuilder.BuildAll(_config, profileItem);
             if (NoticeManager.Instance.NotifyValidatorResult(allResult.CombinedValidatorResult) && !allResult.Success)
             {
+                await FailConnectAsync(ResUI.RbCoreStartFailed);
                 return;
             }
 
-            await Task.Run(async () =>
+            // The system proxy is only switched on after the core really runs: a proxy pointing at a
+            // port nobody listens on cuts the machine off the internet (a failed start used to do that).
+            var started = await Task.Run(async () =>
             {
-                await LoadCore(allResult.MainResult.Context, allResult.PreSocksResult?.Context);
-                await SysProxyHandler.UpdateSysProxy(_config, false);
-                await Task.Delay(1000);
+                var ok = await LoadCore(allResult.MainResult.Context, allResult.PreSocksResult?.Context);
+                if (!ok)
+                {
+                    return false;
+                }
+                await Task.Delay(500);
+                var proxyOk = await SysProxyHandler.UpdateSysProxy(_config, false);
+                if (!proxyOk && _config.SystemProxyItem.SysProxyType is ESysProxyType.ForcedChange or ESysProxyType.Pac)
+                {
+                    NoticeManager.Instance.Enqueue(ResUI.RbSystemProxyFailed);
+                }
+                return true;
             });
+            if (!started)
+            {
+                await FailConnectAsync(ResUI.RbCoreStartFailed);
+                return;
+            }
+            _runningProfileFingerprint = ProfileItemFingerprint.Of(profileItem);
             RxSchedulers.MainThreadScheduler.Schedule(async () =>
             {
                 var result = await StatusBarViewModel.TestServerAvailability();
@@ -772,6 +791,7 @@ public partial class MainWindowViewModel : MyReactiveObject
                 {
                     HomeViewModel.SetDelayResult(profileItem.IndexId, result.Time.ToString());
                 }
+                HomeViewModel.SetActiveServer(profileItem.IndexId, result.Ip);
             });
 
             var showClashUI = AppManager.Instance.IsRunningCore(ECoreType.sing_box);
@@ -805,6 +825,49 @@ public partial class MainWindowViewModel : MyReactiveObject
         }
     }
 
+    /// <summary>
+    /// A connect/reload attempt failed: stop whatever is left of the core, restore/clear the system
+    /// proxy (it must never point at a dead port) and put the power button back to "off" so the next
+    /// click is a clean retry instead of being stuck in a state the user cannot leave.
+    /// </summary>
+    private async Task FailConnectAsync(string message)
+    {
+        await Task.Run(async () =>
+        {
+            await CoreManager.Instance.CoreStop();
+            await SysProxyHandler.UpdateSysProxy(_config, true);
+        });
+        _runningProfileFingerprint = null;
+        _config.UiItem.RbConnected = false;
+        await ConfigHandler.SaveConfig(_config);
+        HomeViewModel.SetReloading(false);
+        NoticeManager.Instance.Enqueue(message);
+    }
+
+    /// <summary>The core died on its own (crash / OOM / killed): do not leave the OS without internet.</summary>
+    private void OnCoreExitedUnexpectedly()
+    {
+        RxSchedulers.MainThreadScheduler.Schedule(async () =>
+        {
+            try
+            {
+                _runningProfileFingerprint = null;
+                await SysProxyHandler.UpdateSysProxy(_config, true);
+                if (_config.UiItem.RbConnected == true)
+                {
+                    _config.UiItem.RbConnected = false;
+                    await ConfigHandler.SaveConfig(_config);
+                }
+                HomeViewModel.SetReloading(false);
+                NoticeManager.Instance.Enqueue(ResUI.RbCoreStoppedUnexpectedly);
+            }
+            catch (Exception ex)
+            {
+                Logging.SaveLog("OnCoreExitedUnexpectedly", ex);
+            }
+        });
+    }
+
     private void ReloadResult(bool showClashUI)
     {
         RxSchedulers.MainThreadScheduler.Schedule(() =>
@@ -822,9 +885,9 @@ public partial class MainWindowViewModel : MyReactiveObject
         RxSchedulers.MainThreadScheduler.Schedule(() => BlReloadEnabled = enabled);
     }
 
-    private async Task LoadCore(CoreConfigContext? mainContext, CoreConfigContext? preContext)
+    private async Task<bool> LoadCore(CoreConfigContext? mainContext, CoreConfigContext? preContext)
     {
-        await CoreManager.Instance.LoadCore(mainContext, preContext);
+        return await CoreManager.Instance.LoadCore(mainContext, preContext);
     }
 
     #endregion core job

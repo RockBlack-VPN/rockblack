@@ -60,3 +60,28 @@ Built by [`.github/workflows/desktop-build.yml`](../.github/workflows/desktop-bu
 The `v2rayN.WebAPI` project is not built or shipped and was left as in upstream, except that
 its launcher messages are English/Russian/German like the rest of the client.
 `v2rayN/GlobalHotKeys` is the upstream git submodule, unmodified.
+
+## Connection safety
+
+The system proxy is treated as a resource owned by the core and is never enabled while the
+core is not running:
+
+- The proxy is applied only after the core process has started; a failed start stops the
+  core, clears/restores the proxy and returns the power button to "off".
+- Before the first change RockBlack snapshots the existing Windows proxy
+  (`ProxyEnable`, `ProxyServer`, `ProxyOverride`, `AutoConfigURL`) to
+  `guiConfigs/sysproxy.snapshot.json` and restores it on disconnect. If the app is killed
+  while connected, the next start restores the snapshot; a stale proxy that points at
+  RockBlack's own port without a snapshot is cleared. The snapshot contains the user's
+  proxy settings only, nothing else.
+- The core process is watched. An unexpected exit clears/restores the proxy, marks the
+  session disconnected and shows a message, instead of leaving Windows without internet.
+- TUN re-elevation (UAC) keeps the TUN intent; if elevation is cancelled the toggle is
+  reverted and the user is told why.
+- Subscription refreshes no longer restart a working tunnel unless the active server's
+  connection parameters changed.
+
+The PAC listener (PAC mode) binds `127.0.0.1` only.
+
+See [CHANGELOG.md](../CHANGELOG.md) for the full list of fixes.
+

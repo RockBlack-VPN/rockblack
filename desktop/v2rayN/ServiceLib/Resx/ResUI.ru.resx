@@ -1908,6 +1908,18 @@
   <data name="RbConnected" xml:space="preserve">
     <value>Подключено</value>
   </data>
+  <data name="RbCoreStartFailed" xml:space="preserve">
+    <value>Не удалось запустить VPN-ядро. Проверьте выбранный сервер и попробуйте ещё раз.</value>
+  </data>
+  <data name="RbCoreStoppedUnexpectedly" xml:space="preserve">
+    <value>VPN-ядро неожиданно остановилось. Соединение прервано — подключитесь заново.</value>
+  </data>
+  <data name="RbSystemProxyFailed" xml:space="preserve">
+    <value>Не удалось изменить системный прокси. Приложения могут не использовать VPN, пока это не исправлено.</value>
+  </data>
+  <data name="RbTunNeedsAdmin" xml:space="preserve">
+    <value>Для режима TUN нужны права администратора. Запустите приложение от имени администратора.</value>
+  </data>
   <data name="RbNotConnected" xml:space="preserve">
     <value>Не подключено</value>
   </data>

@@ -780,6 +780,28 @@
                     </Style>
                 </TextBlock.Style>
             </TextBlock>
+            <StackPanel
+                Margin="0,6,0,0"
+                HorizontalAlignment="Center"
+                Orientation="Horizontal"
+                Visibility="{Binding IsConnected, Converter={StaticResource Vis}}">
+                <TextBlock
+                    MaxWidth="320"
+                    VerticalAlignment="Center"
+                    FontSize="15"
+                    FontWeight="SemiBold"
+                    Foreground="{DynamicResource RB.Text}"
+                    Text="{Binding ActiveServerName}"
+                    TextTrimming="CharacterEllipsis" />
+                <TextBlock
+                    Margin="8,0,0,0"
+                    VerticalAlignment="Center"
+                    FontSize="13"
+                    Foreground="{DynamicResource RB.TextMuted}"
+                    Text="{Binding ExternalIp}"
+                    Typography.NumeralAlignment="Tabular"
+                    Visibility="{Binding HasExternalIp, Converter={StaticResource Vis}}" />
+            </StackPanel>
             <TextBlock
                 Margin="0,4,0,0"
                 HorizontalAlignment="Center"

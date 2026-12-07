@@ -199,6 +199,7 @@ public class JsonUtils
 }
 
 [JsonSerializable(typeof(Config))]
+[JsonSerializable(typeof(SysProxySnapshot))]
 [JsonSerializable(typeof(RulesItem))]
 [JsonSerializable(typeof(ProfileItem))]
 [JsonSerializable(typeof(List<RulesItem>))]

@@ -116,12 +116,22 @@
                                 Text="{Binding SpeedUpText}" />
                         </StackPanel>
                     </StackPanel>
-                    <TextBlock
-                        MaxWidth="320"
+                    <StackPanel
                         Margin="0,6,0,0"
                         HorizontalAlignment="Center"
-                        Classes="rbCaption"
-                        Text="{Binding ActiveServerName}" />
+                        IsVisible="{Binding IsConnected}"
+                        Orientation="Horizontal"
+                        Spacing="8">
+                        <TextBlock
+                            MaxWidth="320"
+                            Classes="rbCaption"
+                            Text="{Binding ActiveServerName}"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            Classes="rbCaption"
+                            IsVisible="{Binding HasExternalIp}"
+                            Text="{Binding ExternalIp}" />
+                    </StackPanel>
 
                     <!--  chips: routing profile + Proxy / TUN mode  -->
                     <WrapPanel

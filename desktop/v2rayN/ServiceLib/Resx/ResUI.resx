@@ -1917,6 +1917,18 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="RbConnected" xml:space="preserve">
     <value>Connected</value>
   </data>
+  <data name="RbCoreStartFailed" xml:space="preserve">
+    <value>The VPN core could not be started. Check the selected server and try again.</value>
+  </data>
+  <data name="RbCoreStoppedUnexpectedly" xml:space="preserve">
+    <value>The VPN core stopped unexpectedly. The connection was interrupted — please connect again.</value>
+  </data>
+  <data name="RbSystemProxyFailed" xml:space="preserve">
+    <value>Could not change the system proxy. Apps that use it may not go through the VPN until this is fixed.</value>
+  </data>
+  <data name="RbTunNeedsAdmin" xml:space="preserve">
+    <value>TUN mode needs administrator rights. Restart the app as administrator to use it.</value>
+  </data>
   <data name="RbNotConnected" xml:space="preserve">
     <value>Not connected</value>
   </data>

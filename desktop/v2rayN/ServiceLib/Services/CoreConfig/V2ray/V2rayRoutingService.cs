@@ -132,12 +132,18 @@ public partial class CoreConfigV2rayService
                 {
                     if (it.domain[k].StartsWith('#'))
                     {
+                        // A comment line is dropped; writing to it afterwards threw and the whole
+                        // rule silently disappeared from the generated config (traffic fell through).
                         it.domain.RemoveAt(k);
+                        continue;
                     }
                     it.domain[k] = it.domain[k].Replace(Global.RoutingRuleComma, ",");
                 }
-                _coreConfig.routing.rules.Add(it);
-                hasDomainIp = true;
+                if (it.domain.Count > 0)
+                {
+                    _coreConfig.routing.rules.Add(it);
+                    hasDomainIp = true;
+                }
             }
             if (userRule.ip?.Count > 0)
             {

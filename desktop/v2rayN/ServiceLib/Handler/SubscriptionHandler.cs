@@ -52,7 +52,7 @@ public static class SubscriptionHandler
             {
                 var hashCode = $"{item.Remarks}->";
                 Logging.SaveLog("UpdateSubscription", ex);
-                await updateFunc?.Invoke(false, $"{hashCode}{ResUI.MsgFailedImportSubscription}: {ex.Message}");
+                await updateFunc?.Invoke(false, $"{hashCode}{ResUI.MsgFailedImportSubscription}: {Utils.RedactText(ex.Message)}");
                 await updateFunc?.Invoke(false, "-------------------------------------------------------");
             }
         }
@@ -272,8 +272,8 @@ public static class SubscriptionHandler
         var ret = await ConfigHandler.AddBatchServers(config, result, id, true);
         if (ret <= 0)
         {
-            Logging.SaveLog("FailedImportSubscription");
-            Logging.SaveLog(result);
+            // Never log the subscription body: it contains every UUID / password / WireGuard key.
+            Logging.SaveLog($"FailedImportSubscription: {result.Length} bytes could not be parsed");
         }
 
         // Update completion message

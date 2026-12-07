@@ -76,6 +76,22 @@ public sealed class AppManager
         _config = config;
         Thread.CurrentThread.CurrentUICulture = new(_config.UiItem.CurrentLanguage);
 
+        // A leftover snapshot means the previous run ended while RockBlack's system proxy was on
+        // (crash, kill from Task Manager, power loss): restore the user's own proxy settings before
+        // anything can start and leave the machine pointing at a dead port. A proxy of ours without a
+        // snapshot (older version) is cleared as well.
+        if (OperatingSystem.IsWindows())
+        {
+            if (SysProxySnapshot.Exists())
+            {
+                ProxySettingWindows.RestoreSnapshotIfAny();
+            }
+            else
+            {
+                ProxySettingWindows.ClearStaleProxy(GetLocalPort(EInboundProtocol.socks), GetLocalPort(EInboundProtocol.pac));
+            }
+        }
+
         //Under Win10
         if (Utils.IsWindows() && Environment.OSVersion.Version.Major < 10)
         {
@@ -228,20 +244,20 @@ public sealed class AppManager
                         from ProfileItem a
                         left join SubItem b on a.subid = b.id
                         where 1=1 ";
+        var args = new List<object>();
         if (subid.IsNotEmpty())
         {
-            sql += $" and a.subid = '{subid}'";
+            sql += " and a.subid = ?";
+            args.Add(subid);
         }
         if (filter.IsNotEmpty())
         {
-            if (filter.Contains('\''))
-            {
-                filter = filter.Replace("'", "");
-            }
-            sql += string.Format(" and (a.remarks like '%{0}%' or a.address like '%{0}%') ", filter);
+            sql += " and (a.remarks like ? or a.address like ?) ";
+            args.Add($"%{filter}%");
+            args.Add($"%{filter}%");
         }
 
-        return await SQLiteHelper.Instance.QueryAsync<ProfileItemModel>(sql);
+        return await SQLiteHelper.Instance.QueryAsync<ProfileItemModel>(sql, args.ToArray());
     }
 
     public async Task<ProfileItem?> GetProfileItem(string indexId)

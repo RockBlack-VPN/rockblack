@@ -12,6 +12,8 @@
 [![Telegram](https://img.shields.io/badge/Telegram-rockblack__vpn-26A5E4?style=flat-square&logo=telegram&logoColor=white)](https://t.me/rockblack_vpn)
 [![License](https://img.shields.io/badge/License-GPL--3.0-5F6062?style=flat-square)](LICENSE)
 
+**[English](README.md) · [Русский](README.ru.md)**
+
 </div>
 
 ## Downloads
@@ -117,6 +119,7 @@ sends no telemetry.
 
 Building from source: push to `main` builds every platform in GitHub Actions; the
 artifacts are attached to each workflow run. See [RELEASING.md](RELEASING.md).
+Change history for the desktop client: [CHANGELOG.md](CHANGELOG.md).
 
 ## Bug reports & feature requests
 

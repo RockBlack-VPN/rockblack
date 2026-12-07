@@ -13,6 +13,10 @@ namespace v2rayN.Views;
 public partial class HomeView
 {
     private const double TwoPaneMinWidth = 960;
+
+    /// <summary>Widest the two-pane composition is allowed to grow; wider windows get symmetric margins.</summary>
+    private const double MaxCompositionWidth = 1170;
+
     private bool? _twoPane;
 
     public HomeView()
@@ -132,6 +136,16 @@ public partial class HomeView
     private void UpdateLayoutMode(double width)
     {
         var twoPane = width >= TwoPaneMinWidth;
+
+        // Symmetric empty margins instead of one large gap: the pair (power rail + cards) is centred
+        // and capped, so the layout does not drift apart on a 2560 px monitor. Recalculated on every
+        // resize (not only when the mode flips).
+        var side = twoPane ? Math.Max(0, (width - MaxCompositionWidth) / 2) : 0;
+        if (Math.Abs(root.Margin.Left - side) > 0.5 || Math.Abs(root.Margin.Right - side) > 0.5)
+        {
+            root.Margin = new Thickness(side, 0, side, 0);
+        }
+
         if (_twoPane == twoPane)
         {
             return;
@@ -140,7 +154,8 @@ public partial class HomeView
 
         if (twoPane)
         {
-            colLeft.Width = new GridLength(440);
+            // Power pane is a fixed rail; the cards take the remaining width.
+            colLeft.Width = new GridLength(380);
             colRight.Width = new GridLength(1, GridUnitType.Star);
             rowTop.Height = new GridLength(1, GridUnitType.Star);
             Grid.SetRow(powerPane, 0);
@@ -150,8 +165,8 @@ public partial class HomeView
             Grid.SetRow(listPane, 0);
             Grid.SetRowSpan(listPane, 2);
             Grid.SetColumn(listPane, 1);
-            listColumn.Margin = new Thickness(8, 4, 24, 16);
-            listColumn.MaxWidth = 640;
+            listColumn.Margin = new Thickness(8, 4, 16, 16);
+            listColumn.MaxWidth = 760;
         }
         else
         {
