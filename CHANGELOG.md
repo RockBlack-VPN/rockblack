@@ -4,7 +4,7 @@ All notable changes to RockBlack are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow the
 upstream client each platform is built from (see [RELEASING.md](RELEASING.md)).
 
-## [Unreleased]
+## [7.25.9] - 2026-12-08
 
 Full-audit pass over the desktop client (branch `improvement/full-audit`).
 Android and iOS were audited too, but their finding list is reported separately:
@@ -69,5 +69,6 @@ the changes below are desktop-only and were built and tested.
 
 ## Notes
 
-- Versions, release packaging and the Android/iOS clients are unchanged in this pass;
-  see the pull request for the full audit report and the remaining findings.
+- The desktop version is **7.25.9**. The Android/iOS clients and their versions are
+  unchanged in this pass; see the pull request for the full audit report and the
+  remaining findings.
