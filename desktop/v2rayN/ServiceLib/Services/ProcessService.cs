@@ -47,11 +47,18 @@ public class ProcessService : IDisposable
             }
         }
 
+        // The exit notification is needed even when the core output is not shown (TUN, custom configs):
+        // the app must react to a crashed/terminated core instead of keeping the system proxy pointed
+        // at a dead port.
+        _process.Exited += (_, _) => Exited?.Invoke(this, EventArgs.Empty);
         if (displayLog)
         {
-            RegisterEventHandlers();
+            RegisterLogHandlers();
         }
     }
+
+    /// <summary>Raised on the thread pool when the process exits (expected or not; the owner decides).</summary>
+    public event EventHandler? Exited;
 
     public async Task StartAsync(string pwd = null)
     {
@@ -108,7 +115,16 @@ public class ProcessService : IDisposable
             }
             catch { }
 
-            await Task.Delay(100);
+            // Kill() is asynchronous: wait until the process is really gone so the next core can bind
+            // the same port (reconnects used to race with the dying process and fail with
+            // "address already in use").
+            try
+            {
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+                await _process.WaitForExitAsync(cts.Token);
+            }
+            catch (OperationCanceledException) { }
+            catch { }
         }
         catch (Exception ex)
         {
@@ -116,7 +132,7 @@ public class ProcessService : IDisposable
         }
     }
 
-    private void RegisterEventHandlers()
+    private void RegisterLogHandlers()
     {
         void dataHandler(object sender, DataReceivedEventArgs e)
         {

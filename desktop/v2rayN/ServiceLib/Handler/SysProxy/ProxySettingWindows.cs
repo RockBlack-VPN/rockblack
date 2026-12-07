@@ -39,7 +39,87 @@ public static class ProxySettingWindows
     /// <exception cref="ApplicationException">Error message with win32 error code</exception>
     public static bool UnsetProxy()
     {
-        return SetProxy(null, null, 1);
+        var ok = SetProxy(null, null, 1);
+        // WinINet clears the per-connection flags, but the legacy values some applications read stay
+        // behind (they made the machine look "proxied" after a crash); clear them explicitly.
+        WindowsUtils.RegWriteValue(_regPath, "ProxyEnable", 0);
+        WindowsUtils.RegWriteValue(_regPath, "ProxyServer", string.Empty);
+        WindowsUtils.RegWriteValue(_regPath, "ProxyOverride", string.Empty);
+        WindowsUtils.RegWriteValue(_regPath, "AutoConfigURL", string.Empty);
+        return ok;
+    }
+
+    /// <summary>The proxy settings the current user has right now (legacy Internet Settings values).</summary>
+    public static SysProxySnapshot? GetCurrentState()
+    {
+        try
+        {
+            return new SysProxySnapshot
+            {
+                Enabled = WindowsUtils.RegReadInt(_regPath, "ProxyEnable", 0) != 0,
+                Server = WindowsUtils.RegReadValue(_regPath, "ProxyServer", string.Empty) ?? string.Empty,
+                Override = WindowsUtils.RegReadValue(_regPath, "ProxyOverride", string.Empty) ?? string.Empty,
+                AutoConfigUrl = WindowsUtils.RegReadValue(_regPath, "AutoConfigURL", string.Empty) ?? string.Empty,
+            };
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("ProxySettingWindows.GetCurrentState", ex);
+            return null;
+        }
+    }
+
+    /// <summary>Puts back a captured state (per-connection flags through WinINet, then the legacy values).</summary>
+    public static bool RestoreState(SysProxySnapshot state)
+    {
+        var ok = SetProxy(state.RestoreType == 1 ? null : state.RestoreProxy,
+            state.RestoreType == 2 ? state.Override : null, state.RestoreType);
+        // Keep the legacy values in sync (some applications read them instead of WinINet).
+        WindowsUtils.RegWriteValue(_regPath, "ProxyEnable", state.Enabled ? 1 : 0);
+        WindowsUtils.RegWriteValue(_regPath, "ProxyServer", state.Server);
+        WindowsUtils.RegWriteValue(_regPath, "ProxyOverride", state.Override);
+        WindowsUtils.RegWriteValue(_regPath, "AutoConfigURL", state.AutoConfigUrl);
+        return ok;
+    }
+
+    /// <summary>Restores the pre-RockBlack proxy if a snapshot from a previous (possibly crashed) run exists.</summary>
+    public static bool RestoreSnapshotIfAny()
+    {
+        var snapshot = SysProxySnapshot.Load();
+        if (snapshot == null)
+        {
+            return false;
+        }
+        Logging.SaveLog("SysProxySnapshot: restoring the proxy settings from before RockBlack");
+        var restored = RestoreState(snapshot);
+        if (restored)
+        {
+            SysProxySnapshot.Delete();
+        }
+        return restored;
+    }
+
+    /// <summary>
+    /// A proxy pointing at our own local port while no core runs can only be a leftover from a
+    /// previous version / crash (no snapshot): clear it so the machine gets its internet back.
+    /// </summary>
+    public static bool ClearStaleProxy(int socksPort, int pacPort)
+    {
+        var state = GetCurrentState();
+        if (state == null || !state.Enabled)
+        {
+            return false;
+        }
+        var server = state.Server.Replace(" ", string.Empty);
+        var isOurs = server.Contains($"{Global.Loopback}:{socksPort}", StringComparison.OrdinalIgnoreCase)
+                     || server.Contains($"localhost:{socksPort}", StringComparison.OrdinalIgnoreCase)
+                     || state.AutoConfigUrl.Contains($"{Global.Loopback}:{pacPort}/pac", StringComparison.OrdinalIgnoreCase);
+        if (!isOurs)
+        {
+            return false;
+        }
+        Logging.SaveLog("ProxySettingWindows: clearing a stale RockBlack proxy left by a previous run");
+        return UnsetProxy();
     }
 
     /// <summary>
@@ -66,6 +146,16 @@ public static class ProxySettingWindows
             foreach (var connection in connections)
             {
                 result |= SetConnectionProxy(connection, strProxy, exceptions, type);
+            }
+            if (result)
+            {
+                // Keep the legacy Internet Settings values in sync with the WinINet per-connection
+                // state: some applications and our own diagnostics read these, and a stale pair
+                // looked like "no proxy" while the browser was proxied (or the other way round).
+                WindowsUtils.RegWriteValue(_regPath, "ProxyEnable", type == 2 ? 1 : 0);
+                WindowsUtils.RegWriteValue(_regPath, "ProxyServer", type == 2 ? strProxy ?? string.Empty : string.Empty);
+                WindowsUtils.RegWriteValue(_regPath, "ProxyOverride", type == 2 ? exceptions ?? string.Empty : string.Empty);
+                WindowsUtils.RegWriteValue(_regPath, "AutoConfigURL", type == 4 ? strProxy ?? string.Empty : string.Empty);
             }
             return result;
         }

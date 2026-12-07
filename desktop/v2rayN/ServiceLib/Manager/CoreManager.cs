@@ -15,6 +15,7 @@ public class CoreManager
     private ProcessService? _processService;
     private ProcessService? _processPreService;
     private bool _linuxSudo = false;
+    private bool _stopping;
     private Func<bool, string, Task>? _updateFunc;
     private const string _tag = "CoreHandler";
 
@@ -62,12 +63,13 @@ public class CoreManager
 
     /// <param name="mainContext">Resolved main context (with pre-socks ports already merged if applicable).</param>
     /// <param name="preContext">Optional pre-socks context passed to <see cref="CoreStartPreService"/>.</param>
-    public async Task LoadCore(CoreConfigContext? mainContext, CoreConfigContext? preContext)
+    /// <returns><c>true</c> when the core process is running and accepted the config.</returns>
+    public async Task<bool> LoadCore(CoreConfigContext? mainContext, CoreConfigContext? preContext)
     {
         if (mainContext == null)
         {
             await UpdateFunc(false, ResUI.CheckServerSettings);
-            return;
+            return false;
         }
 
         var node = mainContext.Node;
@@ -76,31 +78,32 @@ public class CoreManager
         if (result.Success != true)
         {
             await UpdateFunc(true, result.Msg);
-            return;
+            return false;
         }
 
         await UpdateFunc(false, $"{node.GetSummary()}");
         await UpdateFunc(false, $"{Utils.GetRuntimeInfo()}");
         await UpdateFunc(false, string.Format(ResUI.StartService, DateTime.Now.ToString("yyyy/MM/dd HH:mm:ss")));
         await CoreStop();
-        await Task.Delay(100);
 
         if (Utils.IsWindows() && (mainContext?.IsTunEnabled == true || preContext?.IsTunEnabled == true))
         {
-            await Task.Delay(100);
+            await Task.Delay(150);
             await WindowsUtils.RemoveTunDevice();
         }
 
         await CoreStart(mainContext);
+        if (_processService is not { HasExited: false })
+        {
+            await UpdateFunc(true, ResUI.RbCoreStartFailed);
+            return false;
+        }
         await WaitForProxyPort(preContext);
         await CoreStartPreService(preContext);
 
         AppManager.Instance.RunningCoreType = preContext?.RunCoreType ?? mainContext.RunCoreType;
-
-        if (_processService != null)
-        {
-            await UpdateFunc(true, $"{node.GetSummary()}");
-        }
+        await UpdateFunc(true, $"{node.GetSummary()}");
+        return true;
     }
 
     public async Task<ProcessService?> LoadCoreConfigSpeedtest(List<ServerTestItem> selecteds)
@@ -147,8 +150,15 @@ public class CoreManager
     /// <summary>True while the main core process is running.</summary>
     public bool IsCoreRunning => _linuxSudo || _processService is { HasExited: false };
 
+    /// <summary>
+    /// The core process exited without an explicit stop request (crash, OOM, manual kill, driver
+    /// failure). Raised on the thread pool; subscribers must marshal to the UI thread.
+    /// </summary>
+    public event Action? CoreExitedUnexpectedly;
+
     public async Task CoreStop()
     {
+        _stopping = true;
         try
         {
             if (_linuxSudo)
@@ -159,21 +169,28 @@ public class CoreManager
 
             if (_processService != null)
             {
-                await _processService.StopAsync();
-                _processService.Dispose();
+                var process = _processService;
                 _processService = null;
+                await process.StopAsync();
+                process.Dispose();
             }
 
             if (_processPreService != null)
             {
-                await _processPreService.StopAsync();
-                _processPreService.Dispose();
+                var process = _processPreService;
                 _processPreService = null;
+                await process.StopAsync();
+                process.Dispose();
             }
+            AppManager.Instance.RunningCoreType = default;
         }
         catch (Exception ex)
         {
             Logging.SaveLog(_tag, ex);
+        }
+        finally
+        {
+            _stopping = false;
         }
     }
 
@@ -192,6 +209,19 @@ public class CoreManager
             return;
         }
         _processService = proc;
+        proc.Exited += (_, _) => OnCoreExited(proc);
+    }
+
+    private void OnCoreExited(ProcessService process)
+    {
+        if (_stopping || !ReferenceEquals(_processService, process))
+        {
+            return;
+        }
+        _processService = null;
+        AppManager.Instance.RunningCoreType = default;
+        Logging.SaveLog($"{_tag}: core process exited unexpectedly");
+        CoreExitedUnexpectedly?.Invoke();
     }
 
     private async Task CoreStartPreService(CoreConfigContext? preContext)

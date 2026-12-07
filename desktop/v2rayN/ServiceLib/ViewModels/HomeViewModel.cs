@@ -60,6 +60,11 @@ public partial class HomeViewModel : MyReactiveObject
     /// <summary>Name of the active server (shown under the power button on wide layouts).</summary>
     [Reactive] public partial string ActiveServerName { get; set; }
 
+    /// <summary>Public IP reported by the server after connecting ("" until known).</summary>
+    [Reactive] public partial string ExternalIp { get; set; }
+
+    [Reactive] public partial bool HasExternalIp { get; set; }
+
     public ReactiveCommand<RxVoid, RxVoid> ToggleConnectCmd { get; }
 
     #endregion Connection
@@ -95,7 +100,7 @@ public partial class HomeViewModel : MyReactiveObject
     {
         _config = AppManager.Instance.Config;
         ConnectionStateText = ResUI.RbNotConnected;
-        SessionTimeText = SpeedDownText = SpeedUpText = RoutingName = RoutingChipText = ActiveServerName = string.Empty;
+        SessionTimeText = SpeedDownText = SpeedUpText = RoutingName = RoutingChipText = ActiveServerName = ExternalIp = string.Empty;
         PingShowIcon = _config.SpeedTestItem.PingShowIcon;
 
         // Upgrades from UI 2.0 (connect = system proxy on) keep their state.
@@ -151,7 +156,10 @@ public partial class HomeViewModel : MyReactiveObject
         {
             return;
         }
-        var connect = ConnectionState == EConnectionState.Disconnected;
+        // Toggle the stored intent, not the rendered state: a failed start leaves the button showing
+        // "Not connected" while the intent is still "on", and the old check made the off-switch
+        // unreachable (the system proxy then stayed pointed at a dead port).
+        var connect = !WantConnected;
         _config.UiItem.RbConnected = connect;
 
         var proxyType = _config.SystemProxyItem.SysProxyType;
@@ -225,6 +233,8 @@ public partial class HomeViewModel : MyReactiveObject
         if (!IsConnected)
         {
             SpeedDownText = SpeedUpText = string.Empty;
+            ExternalIp = string.Empty;
+            HasExternalIp = false;
         }
     }
 
@@ -500,6 +510,8 @@ public partial class HomeViewModel : MyReactiveObject
             r.IsSelected = r.IndexId == row.IndexId;
         }
         ActiveServerName = row.Name;
+        ExternalIp = string.Empty;
+        HasExternalIp = false;
 
         if (RefreshAllFunc != null)
         {
@@ -509,6 +521,20 @@ public partial class HomeViewModel : MyReactiveObject
         if (ReloadFunc != null)
         {
             await ReloadFunc();
+        }
+    }
+
+    /// <summary>Updates the "active server" line shown under the power button (after a successful start).</summary>
+    public void SetActiveServer(string? indexId, string? ip)
+    {
+        if (indexId.IsNotEmpty() && _rows.TryGetValue(indexId, out var row))
+        {
+            ActiveServerName = row.Name;
+        }
+        if (ip.IsNotEmpty() && IPAddress.TryParse(ip, out _))
+        {
+            ExternalIp = ip;
+            HasExternalIp = true;
         }
     }
 

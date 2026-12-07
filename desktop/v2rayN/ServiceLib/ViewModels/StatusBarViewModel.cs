@@ -219,10 +219,20 @@ public partial class StatusBarViewModel : MyReactiveObject
         await ConfigHandler.InitBuiltinRouting(_config);
         await RefreshRoutingsMenu();
         await InboundDisplayStatus();
-        // The view refreshes its icon on initialization; interaction handlers are not registered yet.
-        await ChangeSystemProxyAsync(_config.SystemProxyItem.SysProxyType, false);
+        // The system proxy is not touched here: MainWindowViewModel.Init starts the core first and
+        // only then applies the proxy. Enabling it at startup made every launch blackhole the
+        // machine until (and if) the core came up.
+        ApplySystemProxyUiState(_config.SystemProxyItem.SysProxyType);
 
         BlRouting = true;
+    }
+
+    private void ApplySystemProxyUiState(ESysProxyType type)
+    {
+        BlSystemProxyClear = type == ESysProxyType.ForcedClear;
+        BlSystemProxySet = type == ESysProxyType.ForcedChange;
+        BlSystemProxyNothing = type == ESysProxyType.Unchanged;
+        BlSystemProxyPac = type == ESysProxyType.Pac;
     }
 
     private async Task CopyProxyCmdToClipboard()
@@ -376,12 +386,17 @@ public partial class StatusBarViewModel : MyReactiveObject
 
     public async Task ChangeSystemProxyAsync(ESysProxyType type, bool blChange)
     {
-        await SysProxyHandler.UpdateSysProxy(_config, false);
+        var applied = await SysProxyHandler.UpdateSysProxy(_config, false);
 
-        BlSystemProxyClear = type == ESysProxyType.ForcedClear;
-        BlSystemProxySet = type == ESysProxyType.ForcedChange;
-        BlSystemProxyNothing = type == ESysProxyType.Unchanged;
-        BlSystemProxyPac = type == ESysProxyType.Pac;
+        // Reflect what actually happened, not what was requested: a silent failure used to show
+        // "proxy on" while the traffic went direct.
+        ApplySystemProxyUiState(applied ? type : ESysProxyType.Unchanged);
+        if (!applied)
+        {
+            _config.SystemProxyItem.SysProxyType = ESysProxyType.Unchanged;
+            SystemProxySelected = (int)ESysProxyType.Unchanged;
+            NoticeManager.Instance.Enqueue(ResUI.RbSystemProxyFailed);
+        }
 
         if (blChange)
         {
@@ -442,8 +457,20 @@ public partial class StatusBarViewModel : MyReactiveObject
             // When running as a non-administrator, reboot to administrator mode
             if (Utils.IsWindows())
             {
-                _config.TunModeItem.EnableTun = false;
-                await AppManager.Instance.RebootAsAdmin();
+                // Keep the intent: the elevated instance reads this flag and enables TUN. Reverting it
+                // here made the restarted app silently come back in proxy mode.
+                try
+                {
+                    await AppManager.Instance.RebootAsAdmin();
+                }
+                catch (Exception ex)
+                {
+                    Logging.SaveLog("DoEnableTun", ex);
+                    _config.TunModeItem.EnableTun = false;
+                    EnableTun = false;
+                    await ConfigHandler.SaveConfig(_config);
+                    NoticeManager.Instance.Enqueue(ResUI.RbTunNeedsAdmin);
+                }
                 return;
             }
             else
@@ -452,6 +479,7 @@ public partial class StatusBarViewModel : MyReactiveObject
                 if (password.IsNullOrEmpty())
                 {
                     _config.TunModeItem.EnableTun = false;
+                    EnableTun = false;
                     return;
                 }
             }
