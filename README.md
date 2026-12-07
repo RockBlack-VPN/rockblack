@@ -117,6 +117,7 @@ sends no telemetry.
 
 Building from source: push to `main` builds every platform in GitHub Actions; the
 artifacts are attached to each workflow run. See [RELEASING.md](RELEASING.md).
+Change history for the desktop client: [CHANGELOG.md](CHANGELOG.md).
 
 ## Bug reports & feature requests
 

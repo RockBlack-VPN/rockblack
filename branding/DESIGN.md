@@ -18,6 +18,7 @@ language options, store metadata or user-visible text in other languages.
 │           ╭──│   ⏻    │──╮           │  power button with 2 soft rings
 │           │  ╰────────╯  │           │
 │              CONNECTED               │  state caption
+│        Netherlands · 203.0.113.10    │  active server + external IP (connected only)
 │               00:16:28               │  session timer (connected only)
 │        ↓ 1.2 MB/s   ↑ 140 KB/s       │  live speed (connected only)
 │                                      │
@@ -40,9 +41,11 @@ language options, store metadata or user-visible text in other languages.
 └──────────────────────────────────────┘
 ```
 
-Desktop uses the same column, centred (max width ~560 px) in a resizable
-window, or a two-pane layout on wide windows (power/status pane left,
-subscription cards right). Advanced upstream windows stay reachable from the
+Desktop uses the same column, centred (max width ~560 px) in a narrow window, or a
+two-pane layout on wide windows (power/status rail 380 px left, subscription cards
+right). The two-pane composition is centred and capped at 1170 px, so a 2560 px
+window gets symmetric margins instead of one large gap between the panes or an empty
+band to the right of the list. Advanced upstream windows stay reachable from the
 settings menu.
 
 ### Behaviour
