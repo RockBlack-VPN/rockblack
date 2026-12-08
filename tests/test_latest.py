@@ -8,8 +8,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from sync_latest import latest_title, notes_text, plan, verify  # noqa: E402
-from update_manifest import DESKTOP  # noqa: E402
+from sync_latest import notes_text, plan, verify  # noqa: E402
+from update_manifest import DESKTOP, combined_tag, combined_title  # noqa: E402
 
 DESKTOP_NAMES = {n for group in DESKTOP.values() for n in group.values()}
 
@@ -31,13 +31,21 @@ class LatestTest(unittest.TestCase):
 
     def test_combined_title_lists_the_versions(self):
         manifest, _ = self.fixture()
-        self.assertEqual(latest_title(manifest), "RockBlack 7.25.6 · Android 2.3.15")
+        self.assertEqual(combined_title(manifest), "RockBlack 7.25.6 · Android 2.3.15")
         manifest["ios"] = {"version": "1.0.0"}
-        self.assertEqual(latest_title(manifest), "RockBlack 7.25.6 · Android 2.3.15 · iOS 1.0.0")
+        self.assertEqual(combined_title(manifest), "RockBlack 7.25.6 · Android 2.3.15 · iOS 1.0.0")
 
     def test_combined_title_skips_unreleased_platforms(self):
-        self.assertEqual(latest_title({"desktop": {"version": "7.25.6"}}), "RockBlack 7.25.6")
-        self.assertEqual(latest_title({}), "RockBlack")
+        self.assertEqual(combined_title({"desktop": {"version": "7.25.6"}}), "RockBlack 7.25.6")
+        self.assertEqual(combined_title({}), "RockBlack")
+
+    def test_combined_tag_is_built_from_the_versions(self):
+        manifest, _ = self.fixture()
+        self.assertEqual(combined_tag(manifest), "rockblack-7.25.6-2.3.15")
+        manifest["ios"] = {"version": "1.0.0"}
+        self.assertEqual(combined_tag(manifest), "rockblack-7.25.6-2.3.15-1.0.0")
+        with self.assertRaises(ValueError):
+            combined_tag({})
 
     def test_ios_channel_is_added_when_released(self):
         manifest, releases = self.fixture()
@@ -88,7 +96,7 @@ class LatestTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     verify(path, asset)
 
-    def test_manifest_stays_pinned_but_readme_stays_latest_after_updates(self):
+    def test_manifest_stays_pinned_but_readme_points_at_the_combined_release(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             root.joinpath("RELEASE.json").write_text('{"desktop":{"version":"7.25.6"}}', encoding="utf-8")
@@ -101,7 +109,9 @@ class LatestTest(unittest.TestCase):
                                                "assets": [{"name": "RockBlack.apk", "size": 3}]}), encoding="utf-8")
                 subprocess.run([sys.executable, str(ROOT / "scripts/update_manifest.py"), str(release)],
                                cwd=root, check=True)
-                self.assertIn("/download/latest/RockBlack.apk", root.joinpath("README.md").read_text(encoding="utf-8"))
+                combined = f"rockblack-7.25.6-{version}"
+                self.assertIn(f"/download/{combined}/RockBlack.apk",
+                              root.joinpath("README.md").read_text(encoding="utf-8"))
                 manifest = json.loads(root.joinpath("RELEASE.json").read_text(encoding="utf-8"))
                 self.assertIn(f"/android-v{version}/", manifest["android"]["download"])
                 self.assertEqual(manifest["desktop"]["version"], "7.25.6")

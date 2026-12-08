@@ -63,6 +63,28 @@ def version_key(version):
     return tuple(map(int, version.split(".")))
 
 
+def combined_tag(manifest):
+    """Deterministic tag of the combined release for the current platform versions."""
+    versions = [manifest[platform]["version"] for platform in ("desktop", "android", "ios")
+                if manifest.get(platform, {}).get("version")]
+    if not versions:
+        raise ValueError("No platform has been released yet")
+    return "rockblack-" + "-".join(versions)
+
+
+def combined_title(manifest):
+    """Human title with every platform version, e.g. RockBlack 7.25.9 · Android 2.3.18 · iOS 1.0.1."""
+    parts = []
+    desktop = manifest.get("desktop", {}).get("version")
+    if desktop:
+        parts.append(desktop)
+    for platform in ("android", "ios"):
+        version = manifest.get(platform, {}).get("version")
+        if version:
+            parts.append(f"{LABELS[platform]} {version}")
+    return f"{BRAND} " + " · ".join(parts) if parts else BRAND
+
+
 def parse_tag(release):
     """Return (platform, version) for a published stable platform release, else None."""
     match = TAG_RE.fullmatch(release.get("tag_name", ""))
@@ -120,12 +142,12 @@ def newest_releases(releases):
     return {platform: release for platform, (_, release) in newest.items()}
 
 
-def rewrite_readme(text, names):
-    """README download buttons always use the permanent `latest` tag."""
+def rewrite_readme(text, names, tag):
+    """Point README download buttons at the combined release for this set of versions."""
     for name in names:
         pattern = (rf"https://github\.com/{re.escape(REPO)}/releases/(?:latest/download|download/[^/\s)]+)/"
                    rf"{re.escape(name)}(?=[\s)\"<>]|$)")
-        text = re.sub(pattern, lambda _, n=name: f"https://github.com/{REPO}/releases/download/latest/{n}", text)
+        text = re.sub(pattern, lambda _, n=name: f"https://github.com/{REPO}/releases/download/{tag}/{n}", text)
     return text
 
 
@@ -148,8 +170,11 @@ def main():
     if not urls:
         print("Older release: manifest unchanged")
         return
-    readme = Path("README.md")
-    readme.write_text(rewrite_readme(readme.read_text(encoding="utf-8"), urls), encoding="utf-8")
+    tag = combined_tag(manifest)
+    for name in ("README.md", "README.ru.md"):
+        readme = Path(name)
+        if readme.exists():
+            readme.write_text(rewrite_readme(readme.read_text(encoding="utf-8"), urls, tag), encoding="utf-8")
     path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
