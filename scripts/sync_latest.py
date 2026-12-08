@@ -8,8 +8,20 @@ from pathlib import Path
 
 from update_manifest import BRAND, LABELS, REPO, required_assets
 
-LATEST_TITLE = f"{BRAND} — Latest downloads"
 PLATFORMS = ("desktop", "android", "ios")
+
+
+def latest_title(manifest):
+    """One combined release for all platforms, with the versions visible in the title."""
+    parts = []
+    desktop = manifest.get("desktop", {}).get("version")
+    if desktop:
+        parts.append(desktop)
+    for platform in ("android", "ios"):
+        version = manifest.get(platform, {}).get("version")
+        if version:
+            parts.append(f"{LABELS[platform]} {version}")
+    return f"{BRAND} " + " · ".join(parts) if parts else BRAND
 
 
 def gh(*args):
@@ -92,11 +104,11 @@ def main():
         latest = next((r for page in existing for r in page if r["tag_name"] == "latest"), None)
         if latest:
             gh("release", "upload", "latest", *paths, "--repo", REPO, "--clobber")
-            gh("release", "edit", "latest", "--repo", REPO, "--title", LATEST_TITLE,
+            gh("release", "edit", "latest", "--repo", REPO, "--title", latest_title(manifest),
                "--notes-file", str(notes), "--draft=false", "--prerelease=false", "--latest")
         else:
             gh("release", "create", "latest", *paths, "--repo", REPO, "--target", "main",
-               "--title", LATEST_TITLE, "--notes-file", str(notes), "--latest")
+               "--title", latest_title(manifest), "--notes-file", str(notes), "--latest")
         published = json.loads(gh("api", f"repos/{REPO}/releases/tags/latest"))
         actual = {a["name"]: a for a in published["assets"]}
         for file in paths:
