@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from sync_latest import notes_text, plan, verify  # noqa: E402
+from sync_latest import latest_title, notes_text, plan, verify  # noqa: E402
 from update_manifest import DESKTOP  # noqa: E402
 
 DESKTOP_NAMES = {n for group in DESKTOP.values() for n in group.values()}
@@ -28,6 +28,16 @@ class LatestTest(unittest.TestCase):
         self.assertEqual([tag for tag, _ in result], ["desktop-v7.25.6", "android-v2.3.15"])
         self.assertEqual(len(result[0][1]), 11)
         self.assertEqual(set(result[1][1]), {"RockBlack.apk"})
+
+    def test_combined_title_lists_the_versions(self):
+        manifest, _ = self.fixture()
+        self.assertEqual(latest_title(manifest), "RockBlack 7.25.6 · Android 2.3.15")
+        manifest["ios"] = {"version": "1.0.0"}
+        self.assertEqual(latest_title(manifest), "RockBlack 7.25.6 · Android 2.3.15 · iOS 1.0.0")
+
+    def test_combined_title_skips_unreleased_platforms(self):
+        self.assertEqual(latest_title({"desktop": {"version": "7.25.6"}}), "RockBlack 7.25.6")
+        self.assertEqual(latest_title({}), "RockBlack")
 
     def test_ios_channel_is_added_when_released(self):
         manifest, releases = self.fixture()
