@@ -77,11 +77,12 @@ For an existing Obtainium entry, use these settings:
 | Filter release titles by regular expression | `^Android v[0-9]+\.[0-9]+\.[0-9]+$` |
 | Filter APKs by regular expression | `^RockBlack\.apk$` |
 | Version string extraction | `[0-9]+\.[0-9]+\.[0-9]+` |
-| Verify Latest Tag | **Off** — `latest` combines independently versioned platforms |
+| Verify Latest Tag | **Off** — Android releases are versioned independently of desktop/iOS |
 | Fallback to older releases | **On** |
 
-The download buttons use the permanent `latest` tag. [RELEASE.json](RELEASE.json)
-keeps version-specific URLs for application updates. For publishing, see
+The download buttons point at the combined release for the current versions
+(tag `rockblack-<desktop>-<android>-<ios>`). [RELEASE.json](RELEASE.json) keeps
+the per-platform URLs used by application updates. For publishing, see
 [RELEASING.md](RELEASING.md).
 
 ## Protocols

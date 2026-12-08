@@ -25,8 +25,9 @@ from their official releases at build time.
   `https://github.com/RockBlack-VPN/rockblack` and `https://my.rockblack.tech`;
   upstream projects remain credited in the About screens.
 - Monorepo CI: GitHub Actions workflows build all platforms and publish
-  `desktop-vX.Y.Z` / `android-vX.Y.Z` releases plus a permanent `latest` mirror
-  and the `RELEASE.json` update feed.
+  `desktop-vX.Y.Z` / `android-vX.Y.Z` / `ios-vX.Y.Z` releases plus a combined
+  release per release (`rockblack-<versions>`, marked Latest) and the
+  `RELEASE.json` update feed.
 
 ## Changes (2026-11-04, RockBlack-VPN) — UI 3.0
 
