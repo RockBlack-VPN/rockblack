@@ -69,6 +69,7 @@ the changes below are desktop-only and were built and tested.
 
 ## Notes
 
-- The desktop version is **7.25.9**. The Android/iOS clients and their versions are
-  unchanged in this pass; see the pull request for the full audit report and the
+- The desktop version is **7.25.9**; the mobile clients are **Android 2.3.18** and
+  **iOS 1.0.1** (rebuilt from the audited source, no functional changes since
+  2.3.17 / 1.0.0). See the pull request for the full audit report and the
   remaining findings.
