@@ -8,7 +8,7 @@
 
 [![Website](https://img.shields.io/badge/my.rockblack.tech-26D6B0?style=flat-square&logo=safari&logoColor=white)](https://my.rockblack.tech)
 [![Report a bug](https://img.shields.io/badge/Report_a_bug-GitHub_Issues-2ea44f?style=flat-square&logo=github&logoColor=white)](https://github.com/RockBlack-VPN/rockblack/issues)
-[![Android](https://img.shields.io/badge/Android-APK-414141?style=flat-square&logo=android&logoColor=white)](https://github.com/RockBlack-VPN/rockblack/releases/download/latest/RockBlack.apk)
+[![Android](https://img.shields.io/badge/Android-APK-414141?style=flat-square&logo=android&logoColor=white)](https://github.com/RockBlack-VPN/rockblack/releases/download/rockblack-7.25.9-2.3.18-1.0.1/RockBlack.apk)
 [![Telegram](https://img.shields.io/badge/Telegram-rockblack__vpn-26A5E4?style=flat-square&logo=telegram&logoColor=white)](https://t.me/rockblack_vpn)
 [![License](https://img.shields.io/badge/License-GPL--3.0-5F6062?style=flat-square)](LICENSE)
 
@@ -22,19 +22,19 @@
 
 | Platform | Link |
 |:---------|:-----|
-| Android / Android TV (universal) | [Download APK](https://github.com/RockBlack-VPN/rockblack/releases/download/latest/RockBlack.apk) |
+| Android / Android TV (universal) | [Download APK](https://github.com/RockBlack-VPN/rockblack/releases/download/rockblack-7.25.9-2.3.18-1.0.1/RockBlack.apk) |
 | Per-architecture APKs | [Android releases](https://github.com/RockBlack-VPN/rockblack/releases?q=Android&expanded=true) |
 
 ### Desktop
 
 | Platform | Installer | Portable |
 |:---------|:----------|:---------|
-| Windows (x64) | [Setup](https://github.com/RockBlack-VPN/rockblack/releases/download/latest/rockblack-windows-x64-setup.exe) | [ZIP](https://github.com/RockBlack-VPN/rockblack/releases/download/latest/rockblack-windows-x64-portable.zip) |
-| Windows (ARM64) | — | [ZIP](https://github.com/RockBlack-VPN/rockblack/releases/download/latest/rockblack-windows-arm64-portable.zip) |
-| macOS (Apple Silicon) | [DMG](https://github.com/RockBlack-VPN/rockblack/releases/download/latest/rockblack-macos-arm64.dmg) | — |
-| macOS (Intel) | [DMG](https://github.com/RockBlack-VPN/rockblack/releases/download/latest/rockblack-macos-intel.dmg) | — |
-| Linux (x64) | [DEB](https://github.com/RockBlack-VPN/rockblack/releases/download/latest/rockblack-linux-x64.deb) · [RPM](https://github.com/RockBlack-VPN/rockblack/releases/download/latest/rockblack-linux-x64.rpm) | [ZIP](https://github.com/RockBlack-VPN/rockblack/releases/download/latest/rockblack-linux-x64-portable.zip) |
-| Linux (ARM64) | [DEB](https://github.com/RockBlack-VPN/rockblack/releases/download/latest/rockblack-linux-arm64.deb) · [RPM](https://github.com/RockBlack-VPN/rockblack/releases/download/latest/rockblack-linux-arm64.rpm) | [ZIP](https://github.com/RockBlack-VPN/rockblack/releases/download/latest/rockblack-linux-arm64-portable.zip) |
+| Windows (x64) | [Setup](https://github.com/RockBlack-VPN/rockblack/releases/download/rockblack-7.25.9-2.3.18-1.0.1/rockblack-windows-x64-setup.exe) | [ZIP](https://github.com/RockBlack-VPN/rockblack/releases/download/rockblack-7.25.9-2.3.18-1.0.1/rockblack-windows-x64-portable.zip) |
+| Windows (ARM64) | — | [ZIP](https://github.com/RockBlack-VPN/rockblack/releases/download/rockblack-7.25.9-2.3.18-1.0.1/rockblack-windows-arm64-portable.zip) |
+| macOS (Apple Silicon) | [DMG](https://github.com/RockBlack-VPN/rockblack/releases/download/rockblack-7.25.9-2.3.18-1.0.1/rockblack-macos-arm64.dmg) | — |
+| macOS (Intel) | [DMG](https://github.com/RockBlack-VPN/rockblack/releases/download/rockblack-7.25.9-2.3.18-1.0.1/rockblack-macos-intel.dmg) | — |
+| Linux (x64) | [DEB](https://github.com/RockBlack-VPN/rockblack/releases/download/rockblack-7.25.9-2.3.18-1.0.1/rockblack-linux-x64.deb) · [RPM](https://github.com/RockBlack-VPN/rockblack/releases/download/rockblack-7.25.9-2.3.18-1.0.1/rockblack-linux-x64.rpm) | [ZIP](https://github.com/RockBlack-VPN/rockblack/releases/download/rockblack-7.25.9-2.3.18-1.0.1/rockblack-linux-x64-portable.zip) |
+| Linux (ARM64) | [DEB](https://github.com/RockBlack-VPN/rockblack/releases/download/rockblack-7.25.9-2.3.18-1.0.1/rockblack-linux-arm64.deb) · [RPM](https://github.com/RockBlack-VPN/rockblack/releases/download/rockblack-7.25.9-2.3.18-1.0.1/rockblack-linux-arm64.rpm) | [ZIP](https://github.com/RockBlack-VPN/rockblack/releases/download/rockblack-7.25.9-2.3.18-1.0.1/rockblack-linux-arm64-portable.zip) |
 
 > [!NOTE]
 > macOS builds are not notarized. On first launch, right-click the app and choose **Open**,
@@ -44,7 +44,7 @@
 
 | Platform | Link |
 |:---------|:-----|
-| iPhone / iPad (iOS 16+) | [Download IPA](https://github.com/RockBlack-VPN/rockblack/releases/download/latest/RockBlack-unsigned.ipa) · [iOS releases](https://github.com/RockBlack-VPN/rockblack/releases?q=iOS&expanded=true) |
+| iPhone / iPad (iOS 16+) | [Download IPA](https://github.com/RockBlack-VPN/rockblack/releases/download/rockblack-7.25.9-2.3.18-1.0.1/RockBlack-unsigned.ipa) · [iOS releases](https://github.com/RockBlack-VPN/rockblack/releases?q=iOS&expanded=true) |
 
 > [!NOTE]
 > The iOS build is published unsigned until an Apple Developer signing identity is
