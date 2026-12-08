@@ -52,6 +52,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/sync_latest.py
+      - name: Mark the published platform release as latest
+        # The Releases sidebar pins the "Latest" release on top; without this every platform
+        # release would stay behind the generic "Latest downloads" mirror and the version would
+        # not be visible there. Only a newly published release may take the badge.
+        if: github.event_name != 'release' || github.event.action == 'published'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name }}
+        run: gh release edit "$RELEASE_TAG" --latest
       - name: Commit platform-specific links
         env:
           RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name }}
