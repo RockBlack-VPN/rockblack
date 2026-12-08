@@ -1,4 +1,4 @@
-"""Mirror validated platform releases into the permanent `latest` download tag."""
+"""Create the combined release (desktop + Android + iOS) for the current versions."""
 import hashlib
 import json
 import re
@@ -6,22 +6,9 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from update_manifest import BRAND, LABELS, REPO, required_assets
+from update_manifest import LABELS, REPO, combined_tag, combined_title, required_assets
 
 PLATFORMS = ("desktop", "android", "ios")
-
-
-def latest_title(manifest):
-    """One combined release for all platforms, with the versions visible in the title."""
-    parts = []
-    desktop = manifest.get("desktop", {}).get("version")
-    if desktop:
-        parts.append(desktop)
-    for platform in ("android", "ios"):
-        version = manifest.get(platform, {}).get("version")
-        if version:
-            parts.append(f"{LABELS[platform]} {version}")
-    return f"{BRAND} " + " · ".join(parts) if parts else BRAND
 
 
 def gh(*args):
@@ -72,24 +59,26 @@ def notes_text(manifest):
         if version:
             parts.append(f"{LABELS[platform]} **{version}**")
     return (
-        "Latest stable downloads: " + ", ".join(parts) + ".\n\n"
-        "Permanent download tag; files are updated independently by platform. "
-        "For version history and Obtainium use `desktop-v*` / `android-v*` / `ios-v*` releases.\n"
+        "Combined stable downloads: " + ", ".join(parts) + ".\n\n"
+        "Every platform also has its own versioned release (`desktop-v*`, `android-v*`, "
+        "`ios-v*`) used by automatic updates and version history; this release bundles the "
+        "current files of all platforms together.\n"
     )
 
 
 def main():
     manifest = json.loads(Path("RELEASE.json").read_text(encoding="utf-8"))
+    tag = combined_tag(manifest)
     releases = plan(manifest, lambda tag: json.loads(gh("api", f"repos/{REPO}/releases/tags/{tag}")))
-    with tempfile.TemporaryDirectory(prefix="rockblack-latest-") as directory:
+    with tempfile.TemporaryDirectory(prefix="rockblack-combined-") as directory:
         root = Path(directory)
         paths, sums = [], []
-        # Download and verify every channel before touching the shared release.
-        for tag, assets in releases:
-            dest = root / tag
+        # Download and verify every channel before touching the combined release.
+        for release_tag, assets in releases:
+            dest = root / release_tag
             dest.mkdir()
             patterns = [arg for name in assets for arg in ("--pattern", name)]
-            gh("release", "download", tag, "--repo", REPO, "--dir", str(dest), *patterns)
+            gh("release", "download", release_tag, "--repo", REPO, "--dir", str(dest), *patterns)
             for name, asset in assets.items():
                 path = dest / name
                 sums.append(f"{verify(path, asset)}  {name}")
@@ -101,20 +90,20 @@ def main():
         notes.write_text(notes_text(manifest), encoding="utf-8")
         # Listing distinguishes a missing tag from authentication/network errors.
         existing = json.loads(gh("api", f"repos/{REPO}/releases?per_page=100", "--paginate", "--slurp"))
-        latest = next((r for page in existing for r in page if r["tag_name"] == "latest"), None)
-        if latest:
-            gh("release", "upload", "latest", *paths, "--repo", REPO, "--clobber")
-            gh("release", "edit", "latest", "--repo", REPO, "--title", latest_title(manifest),
+        combined = next((r for page in existing for r in page if r["tag_name"] == tag), None)
+        if combined:
+            gh("release", "upload", tag, *paths, "--repo", REPO, "--clobber")
+            gh("release", "edit", tag, "--repo", REPO, "--title", combined_title(manifest),
                "--notes-file", str(notes), "--draft=false", "--prerelease=false", "--latest")
         else:
-            gh("release", "create", "latest", *paths, "--repo", REPO, "--target", "main",
-               "--title", latest_title(manifest), "--notes-file", str(notes), "--latest")
-        published = json.loads(gh("api", f"repos/{REPO}/releases/tags/latest"))
+            gh("release", "create", tag, *paths, "--repo", REPO, "--target", "main",
+               "--title", combined_title(manifest), "--notes-file", str(notes), "--latest")
+        published = json.loads(gh("api", f"repos/{REPO}/releases/tags/{tag}"))
         actual = {a["name"]: a for a in published["assets"]}
         for file in paths:
             path = Path(file)
             verify(path, actual[path.name])
-        print("latest verified: " + ", ".join(tag for tag, _ in releases))
+        print(f"combined release verified: {tag} (" + ", ".join(t for t, _ in releases) + ")")
 
 
 if __name__ == "__main__":
