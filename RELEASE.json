@@ -34,10 +34,10 @@
     }
   },
   "ios": {
-    "version": "1.0.0",
-    "tag": "ios-v1.0.0",
-    "name": "RockBlack iOS 1.0.0",
-    "download": "https://github.com/RockBlack-VPN/rockblack/releases/download/ios-v1.0.0/RockBlack-unsigned.ipa",
+    "version": "1.0.1",
+    "tag": "ios-v1.0.1",
+    "name": "RockBlack iOS 1.0.1",
+    "download": "https://github.com/RockBlack-VPN/rockblack/releases/download/ios-v1.0.1/RockBlack-unsigned.ipa",
     "signed": false
   }
 }
